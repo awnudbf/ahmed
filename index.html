@@ -1,0 +1,939 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ahmed — Personal Bio</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom Animations & Interactive Character Styles */
+    body {
+      background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #e0f2fe 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Soft floating animation for the character */
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .character-float {
+      animation: gentleFloat 4s ease-in-out infinite;
+    }
+
+    /* Happy giggle shake when tickled */
+    @keyframes tickleWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1.03); }
+      20% { transform: rotate(-3deg) scale(1.04); }
+      40% { transform: rotate(3deg) scale(1.04); }
+      60% { transform: rotate(-2.5deg) scale(1.03); }
+      80% { transform: rotate(2.5deg) scale(1.03); }
+    }
+
+    .tickle-active {
+      animation: tickleWiggle 0.35s ease-in-out infinite !important;
+    }
+
+    /* Blink animation */
+    @keyframes blink {
+      0%, 96%, 100% { transform: scaleY(1); }
+      98% { transform: scaleY(0.08); }
+    }
+
+    .eye-blink {
+      animation: blink 4.5s infinite;
+    }
+
+    /* Custom sleek range slider */
+    input[type="range"].volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(14, 165, 233, 0.2);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"].volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #0284c7;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(2, 132, 199, 0.4);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].volume-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Floating heart/sparkle particle on tickle */
+    @keyframes floatUpFade {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(0.7);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-38px) scale(1.25);
+      }
+    }
+
+    .particle {
+      position: absolute;
+      pointer-events: none;
+      animation: floatUpFade 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      font-size: 16px;
+      z-index: 30;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-sky-200 selection:text-sky-900 flex flex-col items-center justify-between p-4 sm:p-6">
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+    <div id="toast-msg" class="bg-slate-900/90 backdrop-blur-md text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+      <span>Saved!</span>
+    </div>
+  </div>
+
+  <!-- Top Utility Bar: View Counter + Volume Slider + Admin Lock/Settings -->
+  <header class="w-full max-w-md flex items-center justify-between gap-2 mb-5 mt-1">
+    <!-- Left: Profile View Counter Pill -->
+    <div class="flex items-center gap-2 bg-white/85 backdrop-blur-md border border-white/80 shadow-sm px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold text-slate-700 select-none" title="Profile Views">
+      <!-- Eye Icon -->
+      <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+      <span id="view-counter" class="tabular-nums tracking-tight">1,428</span>
+    </div>
+
+    <!-- Right: Volume Slider + Admin Button -->
+    <div class="flex items-center gap-2">
+      <!-- Sound Control Pill -->
+      <div class="flex items-center gap-2 bg-white/85 backdrop-blur-md border border-white/80 shadow-sm px-3 py-2 rounded-full">
+        <button id="mute-btn" type="button" class="text-sky-600 hover:text-sky-700 transition focus:outline-none" aria-label="Toggle Mute" title="Mute / Unmute">
+          <!-- Speaker Icon (Dynamic via JS) -->
+          <svg id="speaker-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+          </svg>
+        </button>
+        <input id="volume-slider" type="range" min="0" max="100" value="75" class="volume-slider w-16 sm:w-20" aria-label="Sound Volume" />
+        <span id="volume-label" class="text-[11px] font-semibold text-slate-500 w-7 text-right tabular-nums">75%</span>
+      </div>
+
+      <!-- Admin Lock / Unlock Button -->
+      <button id="admin-toggle-btn" type="button" class="bg-white/85 hover:bg-white backdrop-blur-md border border-white/80 shadow-sm p-2.5 rounded-full text-slate-600 hover:text-sky-600 transition active:scale-95" title="Owner Edit Mode">
+        <svg id="lock-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Centered Container -->
+  <main class="w-full max-w-md flex flex-col items-center flex-1">
+
+    <!-- Interactive Character Card (White Cute Face with Black Eyes & Rosy Cheeks) -->
+    <section class="w-full mb-5">
+      <div id="character-box" class="relative w-full h-48 sm:h-52 bg-white rounded-3xl shadow-[0_12px_35px_-10px_rgba(14,165,233,0.22)] border-2 border-white flex flex-col items-center justify-center cursor-pointer select-none overflow-hidden transition-transform duration-200 hover:shadow-[0_16px_40px_-10px_rgba(14,165,233,0.32)]">
+        <!-- Subtle soft inner sky glow -->
+        <div class="absolute inset-0 bg-gradient-to-b from-sky-50/60 via-white to-sky-50/40 pointer-events-none"></div>
+
+        <!-- Character Face Wrapper -->
+        <div id="character-face" class="relative z-10 flex flex-col items-center justify-center character-float">
+          <!-- Eyebrows -->
+          <div class="flex items-center justify-between w-36 sm:w-40 mb-2 px-2">
+            <div id="brow-left" class="w-6 h-1.5 bg-slate-800 rounded-full transition-transform duration-200"></div>
+            <div id="brow-right" class="w-6 h-1.5 bg-slate-800 rounded-full transition-transform duration-200"></div>
+          </div>
+
+          <!-- Eyes Container -->
+          <div class="flex items-center justify-center gap-10 sm:gap-12 relative">
+            <!-- Left Eye -->
+            <div class="eye-socket relative w-11 h-14 sm:w-12 sm:h-15 bg-slate-900 rounded-full flex items-center justify-center overflow-hidden shadow-inner eye-blink transition-all duration-150">
+              <!-- Moving Pupil + Catchlight -->
+              <div id="pupil-left" class="relative w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center transition-transform duration-75 ease-out">
+                <div class="w-2.5 h-2.5 bg-white rounded-full absolute top-0.5 left-0.5"></div>
+                <div class="w-1 h-1 bg-white/80 rounded-full absolute bottom-1 right-1"></div>
+              </div>
+              <!-- Happy Squint Arc (Hidden unless tickled) -->
+              <svg id="squint-left" class="hidden w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 15c2.5-5 13.5-5 16 0" />
+              </svg>
+            </div>
+
+            <!-- Right Eye -->
+            <div class="eye-socket relative w-11 h-14 sm:w-12 sm:h-15 bg-slate-900 rounded-full flex items-center justify-center overflow-hidden shadow-inner eye-blink transition-all duration-150">
+              <!-- Moving Pupil + Catchlight -->
+              <div id="pupil-right" class="relative w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center transition-transform duration-75 ease-out">
+                <div class="w-2.5 h-2.5 bg-white rounded-full absolute top-0.5 left-0.5"></div>
+                <div class="w-1 h-1 bg-white/80 rounded-full absolute bottom-1 right-1"></div>
+              </div>
+              <!-- Happy Squint Arc (Hidden unless tickled) -->
+              <svg id="squint-right" class="hidden w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 15c2.5-5 13.5-5 16 0" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Cheeks + Cute Mouth Row -->
+          <div class="flex items-center justify-between w-44 sm:w-48 mt-2 px-1">
+            <!-- Left Rosy Cheek -->
+            <div id="cheek-left" class="w-8 h-4 rounded-full bg-rose-400/0 blur-[2px] transition-all duration-300 scale-75"></div>
+
+            <!-- Cute Mouth -->
+            <div id="character-mouth" class="w-5 h-2.5 border-b-[3px] border-slate-800 rounded-b-full transition-all duration-200"></div>
+
+            <!-- Right Rosy Cheek -->
+            <div id="cheek-right" class="w-8 h-4 rounded-full bg-rose-400/0 blur-[2px] transition-all duration-300 scale-75"></div>
+          </div>
+        </div>
+
+        <!-- Subtle interactive hint pill in bottom-right -->
+        <span id="tickle-hint" class="absolute bottom-2.5 right-3.5 text-[11px] font-medium text-sky-500/80 bg-sky-50 px-2.5 py-0.5 rounded-full pointer-events-none transition-opacity duration-300">
+          tickle me ✨
+        </span>
+      </div>
+    </section>
+
+    <!-- Profile Header (Name & Subtitle) -->
+    <section class="text-center mb-5 w-full">
+      <div class="inline-flex items-center justify-center gap-2">
+        <h1 id="profile-name" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">Ahmed</h1>
+        <button id="edit-profile-btn" type="button" class="hidden admin-only text-sky-600 hover:text-sky-700 bg-white p-1.5 rounded-full shadow-sm" title="Edit Name & Subtitle">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+          </svg>
+        </button>
+      </div>
+      <p id="profile-subtitle" class="text-xs sm:text-sm font-medium text-slate-500 mt-1">Developer &amp; Creator</p>
+    </section>
+
+    <!-- Navigation Switcher (Strictly 2 Tabs: About Me & Socials) -->
+    <nav class="w-full bg-white/80 backdrop-blur-md p-1.5 rounded-2xl shadow-sm border border-white/90 grid grid-cols-2 gap-1.5 mb-5" role="tablist">
+      <button id="tab-about" type="button" role="tab" aria-selected="true" class="tab-btn flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-sky-500 text-white shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+        </svg>
+        <span>About Me</span>
+      </button>
+
+      <button id="tab-socials" type="button" role="tab" aria-selected="false" class="tab-btn flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 hover:bg-sky-50/70">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+        </svg>
+        <span>Socials</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: ABOUT ME PANEL -->
+    <section id="panel-about" class="w-full transition-all duration-200">
+      <div class="bg-white/95 backdrop-blur-md rounded-3xl p-6 shadow-[0_10px_30px_-10px_rgba(14,165,233,0.16)] border border-white text-center relative">
+        <p id="about-text-display" class="text-slate-700 text-sm sm:text-base font-medium leading-relaxed">
+          Someone loves programming and coding.
+        </p>
+
+        <!-- Admin Edit Trigger for About Me -->
+        <div class="hidden admin-only mt-4 pt-3 border-t border-slate-100 flex justify-center">
+          <button id="edit-about-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-3.5 py-1.5 rounded-full transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" />
+            </svg>
+            Edit About Me
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SOCIALS PANEL -->
+    <section id="panel-socials" class="w-full hidden transition-all duration-200">
+      <!-- Admin Add Link Button -->
+      <div class="hidden admin-only mb-3 flex justify-end">
+        <button id="add-social-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-sky-500 hover:bg-sky-600 px-4 py-2 rounded-full shadow-sm transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Add Social Link
+        </button>
+      </div>
+
+      <!-- Social Links Container -->
+      <div id="socials-list" class="flex flex-col gap-3">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- Admin Control Bar (Visible only when logged in as Owner) -->
+    <div id="admin-banner" class="hidden w-full mt-5 bg-white/90 border border-sky-200 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-sm">
+      <div class="flex items-center gap-2 text-xs font-semibold text-sky-700">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Owner Mode Active</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="change-pin-btn" type="button" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-full transition">
+          PIN
+        </button>
+        <button id="lock-admin-btn" type="button" class="text-[11px] font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-full transition">
+          Lock
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Minimal Single-Line Footer -->
+  <footer class="w-full max-w-md text-center mt-8 mb-2">
+    <p id="footer-status" class="text-xs font-medium text-slate-500 flex items-center justify-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+      <span>online — Ahmed</span>
+    </p>
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Admin PIN Unlock Modal -->
+  <div id="pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl w-full max-w-xs p-6 shadow-2xl border border-slate-100">
+      <div class="text-center mb-4">
+        <div class="w-11 h-11 bg-sky-100 text-sky-600 rounded-2xl flex items-center justify-center mx-auto mb-2.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+        </div>
+        <h2 class="text-base font-bold text-slate-900">Owner Access</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Enter PIN to edit your page (default: 1234)</p>
+      </div>
+      <form id="pin-form" class="space-y-3">
+        <input id="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="••••" class="w-full text-center tracking-[0.4em] font-bold text-lg bg-slate-50 border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 rounded-2xl py-2.5 px-4 outline-none" required />
+        <p id="pin-error" class="text-xs text-rose-500 text-center hidden font-medium">Incorrect PIN. Try again.</p>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeModal('pin-modal')" class="flex-1 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl text-xs font-semibold text-white bg-sky-500 hover:bg-sky-600 transition">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Change PIN Modal -->
+  <div id="change-pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl w-full max-w-xs p-6 shadow-2xl">
+      <h2 class="text-base font-bold text-slate-900 mb-1">Change Owner PIN</h2>
+      <p class="text-xs text-slate-500 mb-4">Set a new private PIN for editing.</p>
+      <form id="change-pin-form" class="space-y-3">
+        <input id="new-pin-input" type="password" inputmode="numeric" minlength="4" maxlength="12" placeholder="New PIN (min 4 digits)" class="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-2xl py-2.5 px-3.5 text-sm outline-none" required />
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeModal('change-pin-modal')" class="flex-1 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl text-xs font-semibold text-white bg-sky-500 hover:bg-sky-600 transition">Save PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Edit Profile & About Modal -->
+  <div id="edit-info-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl">
+      <h2 class="text-base font-bold text-slate-900 mb-4">Edit Profile &amp; About Me</h2>
+      <form id="edit-info-form" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Display Name</label>
+          <input id="input-name" type="text" maxlength="30" class="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl py-2 px-3 text-sm outline-none" required />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Subtitle</label>
+          <input id="input-subtitle" type="text" maxlength="50" class="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl py-2 px-3 text-sm outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">About Me Text</label>
+          <textarea id="input-about" rows="3" maxlength="240" class="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl py-2 px-3 text-sm outline-none resize-none" required></textarea>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeModal('edit-info-modal')" class="flex-1 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl text-xs font-semibold text-white bg-sky-500 hover:bg-sky-600 transition">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Add / Edit Social Link Modal -->
+  <div id="social-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <h2 id="social-modal-title" class="text-base font-bold text-slate-900 mb-1">Add Social Link</h2>
+      <p class="text-xs text-slate-500 mb-4">Icon auto-detects from URL, or upload your own image.</p>
+      <form id="social-form" class="space-y-3.5">
+        <input type="hidden" id="social-edit-index" value="-1" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Platform / Name *</label>
+          <input id="social-name" type="text" placeholder="e.g. YouTube, Discord, Roblox" class="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl py-2 px-3 text-sm outline-none" required />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Handle / Short Label</label>
+          <input id="social-handle" type="text" placeholder="e.g. @ahmed_dev" class="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl py-2 px-3 text-sm outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Destination URL *</label>
+          <input id="social-url" type="url" placeholder="https://youtube.com/@..." class="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl py-2 px-3 text-sm outline-none" required />
+        </div>
+
+        <!-- Optional Custom Image URL or File Upload -->
+        <div class="bg-sky-50/70 p-3 rounded-2xl border border-sky-100 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-700">Custom Icon / Image (Optional)</label>
+            <button type="button" id="clear-custom-img-btn" class="text-[11px] font-semibold text-rose-500 hover:underline hidden">Reset to Auto</button>
+          </div>
+          <input id="social-img-url" type="text" placeholder="Paste image URL or leave blank for auto-icon" class="w-full bg-white border border-slate-200 focus:border-sky-500 rounded-xl py-1.5 px-3 text-xs outline-none" />
+          <div class="flex items-center gap-2">
+            <label class="flex-1 cursor-pointer bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-medium py-1.5 px-3 rounded-xl text-center transition">
+              <span>Upload Photo from Device</span>
+              <input id="social-img-file" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal('social-modal')" class="flex-1 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl text-xs font-semibold text-white bg-sky-500 hover:bg-sky-600 transition">Save Link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    /**
+     * 1. STATE & STORAGE MANAGEMENT
+     */
+    const STORAGE_KEY = 'ahmed_bio_portfolio_v1';
+
+    const defaultData = {
+      pin: '1234',
+      name: 'Ahmed',
+      subtitle: 'Developer & Creator',
+      about: 'Someone loves programming and coding.',
+      views: 1428,
+      socials: [
+        {
+          name: 'YouTube',
+          handle: '@ahmed-dev',
+          url: 'https://youtube.com',
+          customImage: ''
+        },
+        {
+          name: 'Discord',
+          handle: 'Join Community',
+          url: 'https://discord.com',
+          customImage: ''
+        },
+        {
+          name: 'GitHub',
+          handle: 'github.com/ahmed',
+          url: 'https://github.com',
+          customImage: ''
+        }
+      ]
+    };
+
+    let appState = loadState();
+    let isAdmin = false;
+    let volume = 0.75; // 0.0 to 1.0
+    let isMuted = false;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return { ...defaultData, ...parsed };
+        }
+      } catch (e) {
+        console.warn('Storage read fallback:', e);
+      }
+      return { ...defaultData };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Could not save locally (storage limit).');
+      }
+    }
+
+    // Increment profile view counter once per session
+    function initViewCounter() {
+      if (!sessionStorage.getItem('bio_viewed_session')) {
+        appState.views = (Number(appState.views) || 1428) + 1;
+        saveState();
+        sessionStorage.setItem('bio_viewed_session', '1');
+      }
+      document.getElementById('view-counter').textContent = appState.views.toLocaleString('en-US');
+    }
+
+    /**
+     * 2. SYNTHESIZED CUTE AUDIO ENGINE (Web Audio API - Zero External Files)
+     */
+    let audioCtx = null;
+    let lastSoundTime = 0;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // Plays cute bubbly giggles & chimes when character is tickled/clicked
+    function playCuteSound(type = 'tickle') {
+      if (isMuted || volume <= 0.01) return;
+      const nowMs = Date.now();
+      if (type === 'tickle' && nowMs - lastSoundTime < 140) return; // throttle rapid tickles
+      lastSoundTime = nowMs;
+
+      ensureAudioCtx();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const masterGain = audioCtx.createGain();
+      masterGain.gain.value = volume * 0.28; // pleasant safe peak level
+      masterGain.connect(audioCtx.destination);
+
+      if (type === 'tickle') {
+        // Cute rising dual-tone giggle chirp
+        const osc = audioCtx.createOscillator();
+        const noteGain = audioCtx.createGain();
+
+        const baseFreq = 520 + Math.random() * 260;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.48, now + 0.11);
+
+        noteGain.gain.setValueAtTime(0.001, now);
+        noteGain.gain.linearRampToValueAtTime(1, now + 0.02);
+        noteGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+        osc.connect(noteGain);
+        noteGain.connect(masterGain);
+
+        osc.start(now);
+        osc.stop(now + 0.14);
+      } else if (type === 'boop') {
+        // Happy 2-note chime on click/tap
+        const notes = [587.33, 880]; // D5 -> A5
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const noteGain = audioCtx.createGain();
+          const start = now + idx * 0.07;
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+
+          noteGain.gain.setValueAtTime(0.001, start);
+          noteGain.gain.linearRampToValueAtTime(0.9, start + 0.02);
+          noteGain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+
+          osc.connect(noteGain);
+          noteGain.connect(masterGain);
+
+          osc.start(start);
+          osc.stop(start + 0.24);
+        });
+      }
+    }
+
+    // Volume UI controls
+    const volumeSlider = document.getElementById('volume-slider');
+    const volumeLabel = document.getElementById('volume-label');
+    const muteBtn = document.getElementById('mute-btn');
+    const speakerIcon = document.getElementById('speaker-icon');
+
+    function updateVolumeUI() {
+      const pct = isMuted ? 0 : Math.round(volume * 100);
+      volumeSlider.value = pct;
+      volumeLabel.textContent = `${pct}%`;
+
+      if (pct === 0) {
+        speakerIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6l4.72-4.72a.75.75 0 011.28.531V19.94a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.506-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.395C2.806 8.757 3.63 8.25 4.51 8.25H6.75z" />`;
+      } else {
+        speakerIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />`;
+      }
+    }
+
+    volumeSlider.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      volume = val / 100;
+      isMuted = val === 0;
+      updateVolumeUI();
+      playCuteSound('tickle');
+    });
+
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      if (!isMuted && volume === 0) volume = 0.6;
+      updateVolumeUI();
+      if (!isMuted) playCuteSound('boop');
+    });
+
+    /**
+     * 3. INTERACTIVE CHARACTER: EYE TRACKING & TICKLE BLUSH
+     */
+    const characterBox = document.getElementById('character-box');
+    const characterFace = document.getElementById('character-face');
+    const pupilLeft = document.getElementById('pupil-left');
+    const pupilRight = document.getElementById('pupil-right');
+    const squintLeft = document.getElementById('squint-left');
+    const squintRight = document.getElementById('squint-right');
+    const cheekLeft = document.getElementById('cheek-left');
+    const cheekRight = document.getElementById('cheek-right');
+    const browLeft = document.getElementById('brow-left');
+    const browRight = document.getElementById('brow-right');
+    const mouth = document.getElementById('character-mouth');
+    const tickleHint = document.getElementById('tickle-hint');
+
+    let tickleTimeout = null;
+    let isTickled = false;
+    let lastParticleTime = 0;
+
+    // Smoothly track cursor or touch anywhere on screen
+    function moveEyes(clientX, clientY) {
+      const rect = characterBox.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      const dx = clientX - centerX;
+      const dy = clientY - centerY;
+      const angle = Math.atan2(dy, dx);
+      const distance = Math.min(Math.hypot(dx, dy) / 22, 9); // max 9px pupil offset
+
+      const offsetX = Math.cos(angle) * distance;
+      const offsetY = Math.sin(angle) * distance;
+
+      pupilLeft.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+      pupilRight.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      moveEyes(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches[0]) {
+        moveEyes(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    // Spawn cute floating sparkles/hearts on tickle
+    function spawnParticle(x, y) {
+      const now = Date.now();
+      if (now - lastParticleTime < 180) return;
+      lastParticleTime = now;
+
+      const rect = characterBox.getBoundingClientRect();
+      const relX = x - rect.left;
+      const relY = y - rect.top;
+
+      const symbols = ['✨', '💖', '🌸', '💫', '♪'];
+      const el = document.createElement('span');
+      el.className = 'particle';
+      el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+      el.style.left = `${relX - 8}px`;
+      el.style.top = `${relY - 12}px`;
+
+      characterBox.appendChild(el);
+      setTimeout(() => el.remove(), 850);
+    }
+
+    // Trigger rosy blush, happy squint eyes, wiggle, and giggle sound
+    function triggerTickle(clientX, clientY, isClick = false) {
+      isTickled = true;
+      tickleHint.style.opacity = '0';
+
+      // Rosy pink cheeks
+      cheekLeft.classList.remove('bg-rose-400/0', 'scale-75');
+      cheekRight.classList.remove('bg-rose-400/0', 'scale-75');
+      cheekLeft.classList.add('bg-rose-400/75', 'scale-110');
+      cheekRight.classList.add('bg-rose-400/75', 'scale-110');
+
+      // Happy squinting eyes & bigger smile
+      pupilLeft.classList.add('hidden');
+      pupilRight.classList.add('hidden');
+      squintLeft.classList.remove('hidden');
+      squintRight.classList.remove('hidden');
+
+      browLeft.style.transform = 'translateY(-3px) rotate(-8deg)';
+      browRight.style.transform = 'translateY(-3px) rotate(8deg)';
+      mouth.style.height = '14px';
+      mouth.style.width = '22px';
+      mouth.classList.add('bg-rose-400/30');
+
+      characterFace.classList.add('tickle-active');
+
+      playCuteSound(isClick ? 'boop' : 'tickle');
+      if (clientX && clientY) {
+        spawnParticle(clientX, clientY);
+      }
+
+      clearTimeout(tickleTimeout);
+      tickleTimeout = setTimeout(() => {
+        isTickled = false;
+        cheekLeft.classList.add('bg-rose-400/0', 'scale-75');
+        cheekRight.classList.add('bg-rose-400/0', 'scale-75');
+        cheekLeft.classList.remove('bg-rose-400/75', 'scale-110');
+        cheekRight.classList.remove('bg-rose-400/75', 'scale-110');
+
+        pupilLeft.classList.remove('hidden');
+        pupilRight.classList.remove('hidden');
+        squintLeft.classList.add('hidden');
+        squintRight.classList.add('hidden');
+
+        browLeft.style.transform = '';
+        browRight.style.transform = '';
+        mouth.style.height = '';
+        mouth.style.width = '';
+        mouth.classList.remove('bg-rose-400/30');
+
+        characterFace.classList.remove('tickle-active');
+      }, 650);
+    }
+
+    // Rubbing / hovering over the character face tickles it!
+    characterBox.addEventListener('mousemove', (e) => {
+      moveEyes(e.clientX, e.clientY);
+      triggerTickle(e.clientX, e.clientY, false);
+    });
+
+    characterBox.addEventListener('click', (e) => {
+      triggerTickle(e.clientX, e.clientY, true);
+    });
+
+    characterBox.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches[0]) {
+        moveEyes(e.touches[0].clientX, e.touches[0].clientY);
+        triggerTickle(e.touches[0].clientX, e.touches[0].clientY, true);
+      }
+    }, { passive: true });
+
+    characterBox.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches[0]) {
+        const touch = e.touches[0];
+        const rect = characterBox.getBoundingClientRect();
+        if (
+          touch.clientX >= rect.left &&
+          touch.clientX <= rect.right &&
+          touch.clientY >= rect.top &&
+          touch.clientY <= rect.bottom
+        ) {
+          triggerTickle(touch.clientX, touch.clientY, false);
+        }
+      }
+    }, { passive: true });
+
+    /**
+     * 4. TABS NAVIGATION (2 TABS ONLY: ABOUT ME & SOCIALS)
+     */
+    const tabAbout = document.getElementById('tab-about');
+    const tabSocials = document.getElementById('tab-socials');
+    const panelAbout = document.getElementById('panel-about');
+    const panelSocials = document.getElementById('panel-socials');
+
+    function switchTab(tabName) {
+      if (tabName === 'about') {
+        tabAbout.classList.add('bg-sky-500', 'text-white', 'shadow-sm');
+        tabAbout.classList.remove('text-slate-600', 'hover:text-slate-900', 'hover:bg-sky-50/70');
+        tabAbout.setAttribute('aria-selected', 'true');
+
+        tabSocials.classList.remove('bg-sky-500', 'text-white', 'shadow-sm');
+        tabSocials.classList.add('text-slate-600', 'hover:text-slate-900', 'hover:bg-sky-50/70');
+        tabSocials.setAttribute('aria-selected', 'false');
+
+        panelAbout.classList.remove('hidden');
+        panelSocials.classList.add('hidden');
+      } else {
+        tabSocials.classList.add('bg-sky-500', 'text-white', 'shadow-sm');
+        tabSocials.classList.remove('text-slate-600', 'hover:text-slate-900', 'hover:bg-sky-50/70');
+        tabSocials.setAttribute('aria-selected', 'true');
+
+        tabAbout.classList.remove('bg-sky-500', 'text-white', 'shadow-sm');
+        tabAbout.classList.add('text-slate-600', 'hover:text-slate-900', 'hover:bg-sky-50/70');
+        tabAbout.setAttribute('aria-selected', 'false');
+
+        panelSocials.classList.remove('hidden');
+        panelAbout.classList.add('hidden');
+      }
+    }
+
+    tabAbout.addEventListener('click', () => switchTab('about'));
+    tabSocials.addEventListener('click', () => switchTab('socials'));
+
+    /**
+     * 5. AUTO-DETECT PLATFORM ICONS + CUSTOM IMAGE SUPPORT
+     */
+    function getAutoPlatformIcon(url, name) {
+      const target = `${url} ${name}`.toLowerCase();
+
+      if (target.includes('youtube') || target.includes('youtu.be')) {
+        return {
+          bg: 'bg-rose-50 text-rose-600',
+          svg: `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>`
+        };
+      }
+      if (target.includes('discord')) {
+        return {
+          bg: 'bg-indigo-50 text-indigo-600',
+          svg: `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>`
+        };
+      }
+      if (target.includes('tiktok')) {
+        return {
+          bg: 'bg-slate-100 text-slate-900',
+          svg: `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>`
+        };
+      }
+      if (target.includes('github')) {
+        return {
+          bg: 'bg-slate-100 text-slate-800',
+          svg: `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>`
+        };
+      }
+      if (target.includes('instagram')) {
+        return {
+          bg: 'bg-pink-50 text-pink-600',
+          svg: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>`
+        };
+      }
+      if (target.includes('twitter') || target.includes('x.com')) {
+        return {
+          bg: 'bg-sky-50 text-slate-900',
+          svg: `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`
+        };
+      }
+      if (target.includes('roblox')) {
+        return {
+          bg: 'bg-slate-100 text-slate-900',
+          svg: `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M5.164 0L.16 18.928 18.836 24 23.84 5.072 5.164 0zm8.85 14.415l-4.43-1.17 1.17-4.43 4.43 1.17-1.17 4.43z"/></svg>`
+        };
+      }
+      if (target.includes('telegram') || target.includes('t.me')) {
+        return {
+          bg: 'bg-sky-50 text-sky-500',
+          svg: `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>`
+        };
+      }
+      if (target.includes('spotify')) {
+        return {
+          bg: 'bg-emerald-50 text-emerald-600',
+          svg: `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>`
+        };
+      }
+
+      // Default crisp link globe icon
+      return {
+        bg: 'bg-sky-50 text-sky-600',
+        svg: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" /></svg>`
+      };
+    }
+
+    /**
+     * 6. RENDER UI & SOCIAL CARDS
+     */
+    function renderAll() {
+      // Name, Subtitle, About, Footer
+      document.title = `${appState.name} — Personal Bio`;
+      document.getElementById('profile-name').textContent = appState.name;
+      document.getElementById('profile-subtitle').textContent = appState.subtitle;
+      document.getElementById('about-text-display').textContent = appState.about;
+      document.getElementById('footer-status').innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+        <span>online — ${escapeHTML(appState.name)}</span>
+      `;
+
+      // Socials List
+      const listEl = document.getElementById('socials-list');
+      listEl.innerHTML = '';
+
+      if (appState.socials.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white/90 rounded-3xl p-6 text-center text-xs sm:text-sm text-slate-400 border border-white">
+            No social links yet.
+          </div>
+        `;
+      } else {
+        appState.socials.forEach((item, index) => {
+          const autoIcon = getAutoPlatformIcon(item.url, item.name);
+          const hasCustomImg = item.customImage && item.customImage.trim() !== '';
+
+          const cardWrapper = document.createElement('div');
+          cardWrapper.className = 'group relative bg-white/95 hover:bg-white backdrop-blur-md rounded-2xl p-3.5 sm:p-4 shadow-[0_8px_24px_-10px_rgba(14,165,233,0.16)] hover:shadow-[0_12px_28px_-8px_rgba(14,165,233,0.28)] border border-white transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-between gap-3';
+
+          const iconHtml = hasCustomImg
+            ? `<img src="${escapeHTML(item.customImage)}" alt="${escapeHTML(item.name)}" onerror="this.onerror=null;this.src='https://placehold.co/80x80/e0f2fe/0284c7?text=${encodeURIComponent(item.name.charAt(0).toUpperCase())}';" class="w-11 h-11 rounded-xl object-cover border border-sky-100 shrink-0" />`
+            : `<div class="w-11 h-11 rounded-xl ${autoIcon.bg} flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">${autoIcon.svg}</div>`;
+
+          cardWrapper.innerHTML = `
+            <a href="${escapeHTML(item.url)}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3.5 flex-1 min-w-0">
+              ${iconHtml}
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm sm:text-[15px] font-bold text-slate-900 truncate group-hover:text-sky-600 transition-colors">${escapeHTML(item.name)}</h3>
+                <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHTML(item.handle || item.url.replace(/^https?:\/\/(www\.)?/, ''))}</p>
+              </div>
+              <div class="text-slate-400 group-hover:text-sky-500 transition-colors pr-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                </svg>
+              </div>
+            </a>
+
+            <!-- Admin Edit/Delete Controls (Only visible in Owner Mode) -->
+            <div class="${isAdmin ? 'flex' : 'hidden'} admin-only items-center gap-1 pl-2 border-l border-slate-100">
+              <button type="button" onclick="openEditSocial(${index})" class="p-2 text-sky-600 hover:bg-sky-50 rounded-xl transition" title="Edit Link">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" />
+                </svg>
+              </button>
+              <button type="button" onclick="deleteSocial(${index})" class="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition" title="Delete Link">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+              </button>
+            </div>
+          `;
+
+          listEl.appendChild(cardWrapper);
+        });
+      }
+
+      updateAdminUI();
+    }
+
+    /**
+     * 7. OWNER / ADMIN MODE (PIN PROTECTED)
+     */
+    const adminToggleBtn = document.getE
